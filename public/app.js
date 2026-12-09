@@ -13,6 +13,19 @@ const save = (k, s) => { try { localStorage.setItem(k, JSON.stringify([...s])); 
 const blocked = load('blockedUploaders');
 const favs = load('favorites');
 
+const API_HEADERS = { 'Content-Type': 'application/json', 'X-Requested-With': 'the-pirate-cruise' };
+let cfg = { downloads: false };
+const dlState = new Map(); // infoHash -> estado do download (metadata, downloading, paused, done, error)
+const BUSY = ['metadata', 'downloading', 'paused', 'done'];
+const dlLabel = (hash) =>
+  ({ metadata: 'Na fila', downloading: 'Baixando', paused: 'Pausado', done: 'Concluído' }[dlState.get(hash)] || 'Baixar');
+// Mantém os botões "Baixar" dos resultados em sincronia com a lista de downloads.
+function syncDlButtons() {
+  document.querySelectorAll('button[data-dl]').forEach((b) => {
+    b.textContent = dlLabel(b.dataset.dl);
+    b.disabled = BUSY.includes(dlState.get(b.dataset.dl));
+  });
+}
 let current = []; // resultados brutos da última busca
 let failedNote = '';
 
@@ -43,6 +56,14 @@ function fmtAge(ms) {
   if (d < 30) return `${d} d atrás`;
   if (d < 365) return `${Math.floor(d / 30)} meses atrás`;
   return `${Math.floor(d / 365)} anos atrás`;
+}
+function fmtSpeed(b) { return `${fmtSize(b)}/s`; }
+function fmtEta(ms) {
+  if (ms == null) return '';
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}min`;
+  return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}min`;
 }
 const statusLabel = { vip: 'VIP', trusted: 'Confiável', helper: 'Helper' };
 
@@ -118,10 +139,69 @@ function row(t) {
           statusLabel[t.uploaderStatus] && h('span', { class: `badge ${t.uploaderStatus}` }, statusLabel[t.uploaderStatus]),
           t.trust.risk === 'attention' && h('span', { class: 'badge warn' }, 'Atenção'))),
       h('div', { class: 'actions' },
+        cfg.downloads && h('button', { class: 'primary', 'data-dl': t.infoHash, disabled: BUSY.includes(dlState.get(t.infoHash)), onclick: (e) => startDownload(t, e.currentTarget) }, dlLabel(t.infoHash)),
         h('a', { class: 'btn', href: t.magnet }, 'Abrir magnet'),
         h('button', { class: 'ghost', onclick: (e) => { navigator.clipboard.writeText(t.magnet); e.currentTarget.textContent = 'Copiado'; setTimeout(() => (e.currentTarget.textContent = 'Copiar'), 1500); } }, 'Copiar'),
         favBtn, detailBtn)),
     detail);
+}
+
+// ---------- Downloads ----------
+let pollTimer = null;
+async function api(method, url, body) {
+  const res = await fetch(url, { method, headers: API_HEADERS, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Erro no download.');
+  return data;
+}
+async function startDownload(t, btn) {
+  btn.disabled = true;
+  try {
+    await api('POST', '/api/downloads', { infoHash: t.infoHash, name: t.name });
+    btn.textContent = 'Na fila';
+    pollDownloads();
+  } catch (err) {
+    btn.disabled = false;
+    els.status.textContent = err.message;
+  }
+}
+async function pollDownloads() {
+  clearTimeout(pollTimer);
+  try {
+    const { downloads } = await api('GET', '/api/downloads');
+    renderDownloads(downloads);
+    if (downloads.some((d) => ['downloading', 'metadata'].includes(d.state))) pollTimer = setTimeout(pollDownloads, 2000);
+  } catch { /* servidor fora do ar: tenta de novo quando o usuário interagir */ }
+}
+function renderDownloads(list) {
+  dlState.clear();
+  list.forEach((d) => dlState.set(d.infoHash, d.state));
+  $('downloads').hidden = !list.length;
+  $('dlDir').textContent = cfg.downloadDir ? `salvando em ${cfg.downloadDir}` : '';
+  $('dlList').replaceChildren(...list.map((d) => {
+    const pct = Math.round((d.progress || 0) * 100);
+    const label = { metadata: 'Buscando informações do torrent…', paused: 'Pausado', done: 'Concluído', error: `Erro: ${d.error}`, downloading: '' }[d.state];
+    const act = (m, u) => async () => { try { await api(m, u); } catch (e) { els.status.textContent = e.message; } pollDownloads(); };
+    const remove = (files) => () => {
+      if (files && !confirm('Apagar também os arquivos baixados?')) return;
+      return act('DELETE', `/api/downloads/${d.infoHash}?files=${files}`)();
+    };
+    return h('li', { class: `dl ${d.state}` },
+      h('p', { class: 'dl-name' }, d.name || d.infoHash),
+      d.state !== 'error' && h('progress', { max: 100, value: pct }),
+      h('div', { class: 'meta' },
+        d.state === 'done' ? h('span', { class: 'gdone' }, label) : h('span', {}, label || `${pct}%`),
+        d.size ? h('span', {}, `${fmtSize(d.downloaded)} de ${fmtSize(d.size)}`) : false,
+        d.state === 'downloading' && h('span', {}, `▼ ${fmtSpeed(d.speed)}`),
+        d.state === 'downloading' && h('span', {}, `${d.peers} peers`),
+        d.state === 'downloading' && d.eta != null && h('span', {}, fmtEta(d.eta))),
+      h('div', { class: 'tools' },
+        ['downloading', 'metadata'].includes(d.state) && h('button', { class: 'ghost small', onclick: act('POST', `/api/downloads/${d.infoHash}/pause`) }, 'Pausar'),
+        d.state === 'paused' && h('button', { class: 'ghost small', onclick: act('POST', `/api/downloads/${d.infoHash}/resume`) }, 'Retomar'),
+        h('button', { class: 'ghost small', onclick: remove(false) }, d.state === 'done' ? 'Limpar da lista' : 'Cancelar'),
+        d.state !== 'error' && h('button', { class: 'ghost small', onclick: remove(true) }, 'Apagar arquivos')));
+  }));
+  syncDlButtons();
 }
 
 // ---------- Busca ----------
@@ -156,7 +236,9 @@ els.toggle.addEventListener('click', () => {
   els.toggle.setAttribute('aria-expanded', open);
 });
 
-// Estado inicial: busca da URL ou populares
+// Estado inicial: configuração, downloads em andamento e busca da URL (ou populares)
+try { cfg = await (await fetch('/api/config')).json(); } catch {}
+if (cfg.downloads) pollDownloads();
 const initial = new URLSearchParams(location.search).get('q');
 if (initial) { els.q.value = initial; els.form.requestSubmit(); }
 else run('/api/top', 'Carregando populares…');

@@ -1,32 +1,60 @@
 // Fonte: API nÃ£o oficial usada pelo prÃ³prio site. Pode mudar ou cair sem aviso.
-// Todo indexador deve exportar { search, top } e devolver o formato normalizado abaxxo,
-// assim o resto do app nÃ£o depende de nenhuma fonte espelÃ­fica.
-import { buildMagnet } from '../magnet.js+ŽÒš[\Ü
-
+// Todo indexador deve exportar { search, top } e devolver o formato normalizado abaixo,
+// assim o resto do app nÃ£o depende de nenhuma fonte especÃ­fica.
+import { buildMagnet } from '../magnet.js';
 
-HOˆ[\Ü‚˜ÛÛœÝTÑHH›ØÙ\ÜË™[‹TPVWÐTÑH	ÚÎ‹ËØ\X˜^K›Ü™ÉÎÂ˜ÛÛœÝSTWÒTÒH	Ì	ÎÂ‚˜ÛÛœÝÐUQÓÔ’QTÈHÂˆNˆ	ðà]Y[ÉËŽˆ	Õ°ëY[ÉËÎˆ	Ð\XØ]]›ÜÉËˆ	Ò›ÙÛÜÉËNˆ	ÐY[ÉËŽˆ	ÓÝ]›ÜÉÂŸNÂ‚˜\Þ[˜È[˜Ý[ÛˆÙ]œÛÛŠ]
-HÂˆÛÛœÝ™\ÈH]ØZ]™]Ú
-	ÐTÑ_IÜ]XÂˆXY\œÎˆÈ	Õ\Ù\‹PYÙ[	Îˆ	ÝK\\˜]KXÜZ\ÙKÌŒIËXØÙ\ˆ	Ø\XØ][Û‹ÚœÛÛ‰ÈKˆÚYÛ˜[ˆX›ÜÚYÛ˜[[Y[Ý]
-LÌ
-BˆJNÂˆYˆ
-\™\Ë›ÚÊH›ÝÈ™]È\œ›ÜŠ›ÛH™\ÜÛ™]H	Ü™\ËœÝ]\ßX
-NÂˆ™]\›ˆ™\ËšœÛÛŠ
-NÂŸB‚™[˜Ý[Ûˆ›Ü›X[^™JŠHÂˆÛÛœÝØ]YH[X™\Š‹˜Ø]YÛÜžJNÂˆÛÛœÝÜ›Ý\HX]™›ÛÜŠØ]YÈL
-NÂˆÛÛœÝÝ]\ÈHÉÝš\	Ë	Ý\ÝY	Ë	Ú[\‰×Kš[˜ÛY\Ê‹œÝ]\ÊHÈ‹œÝ]\Èˆ	ÛY[X™\‰ÎÂˆ™]\›ˆÂˆYˆÝš[™Ê‹šY
-Kˆ˜[YNˆ‹›˜[YKˆ[™›Ò\ÚˆÝš[™Ê‹š[™›×Ú\Ú	ÉÊKÕ\\Ø\ÙJ
-KˆÙYY\œÎˆ[X™\Š‹œÙYY\œÊHˆYXÚ\œÎˆ[X™\Š‹›YXÚ\œÊHˆš[\Îˆ[X™\Š‹›[WÙš[\ÊHˆÚ^™Nˆ[X™\Š‹œÚ^™JHˆ\ØY\Žˆ‹\Ù\›˜[YH	Ø[°íš[[ÉËˆ\ØY\”Ý]\ÎˆÝ]\ËˆYY]ˆ[X™\Š‹˜YY
-H
-ˆLˆØ]YÛÜžRYˆØ]YˆØ]YÛÜžQÜ›Ý\ˆÜ›Ý\ˆØ]YÛÜžNˆÐUQÓÔ’QTÖÙÜ›Ý\H	ÓÝ]›ÜÉËˆ[YŽˆ‹š[Yˆ[ˆXYÛ™]ˆZ[XYÛ™]
-‹š[™›×Ú\Ú‹›˜[YJBˆNÂŸB‚™[˜Ý[ÛˆÛX[Š\Ý
-HÂˆYˆ
-P\œ˜^Kš\Ð\œ˜^J\Ý
-JH™]\›ˆ×NÂˆ™]\›ˆ\Ýˆ™š[\Š
-ŠHOˆˆ	‰ˆ‹š[™›×Ú\Ú	‰ˆ‹š[™›×Ú\ÚOOHSTWÒTÒ
-HËÈHTH]›Û™H[H][H“›È™\Ý[È‚ˆ›X\
-›Ü›X[^™JNÂŸB‚™^Ü\Þ[˜È[˜Ý[ÛˆÙX\˜Ú
-]Y\žKÈØ]YÛÜžHHHHßJHÂˆÛÛœÝ]HH]ØZ]Ù]œÛÛŠÜKœÜOIÙ[˜ÛÙUT’PÛÛ\Û™[
-]Y\žJ_I˜Ø]IØØ]YÛÜž_X
-NÂˆ™]\›ˆÛX[Š]JNÂŸB‚™^Ü\Þ[˜È[˜Ý[ÛˆÜ
-Ø]YÛÜžHH
-HÂˆÛÛœÝ]HH]ØZ]Ù]œÛÛŠÜ™XÛÛ\[YÙ]WÝÜLÉØØ]YÛÜžHOOHÈ	Ø[	ÈˆØ]YÛÜž_KšœÛÛ˜
-NÂˆ™]\›ˆÛX[Š]JNÂŸB
+const BASE = process.env.APIBAY_BASE || 'https://apibay.org';
+const EMPTY_HASH = '0000000000000000000000000000000000000000';
+
+const CATEGORIES = {
+  1: 'Ãudio', 2: 'VÃ­deo', 3: 'Aplicativos', 4: 'Jogos', 5: 'Adulto', 6: 'Outros'
+};
+
+async function getJson(path) {
+  const res = await fetch(`${BASE}${path}`, {
+    headers: { 'User-Agent': 'the-pirate-cruise/0.2.0', Accept: 'application/json' },
+    signal: AbortSignal.timeout(10_000)
+  });
+  if (!res.ok) throw new Error(`Fonte respondeu ${res.status}`);
+  return res.json();
+}
+
+function normalize(r) {
+  const catId = Number(r.category);
+  const group = Math.floor(catId / 100);
+  const status = ['vip', 'trusted', 'helper'].includes(r.status) ? r.status : 'member';
+  return {
+    id: String(r.id),
+    name: r.name,
+    infoHash: String(r.info_hash || '').toUpperCase(),
+    seeders: Number(r.seeders) || 0,
+    leechers: Number(r.leechers) || 0,
+    files: Number(r.num_files) || 0,
+    size: Number(r.size) || 0,
+    uploader: r.username || 'anÃ´nimo',
+    uploaderStatus: status,
+    addedAt: Number(r.added) * 1000,
+    categoryId: catId,
+    categoryGroup: group,
+    category: CATEGORIES[group] || 'Outros',
+    imdb: r.imdb || null,
+    magnet: buildMagnet(r.info_hash, r.name)
+  };
+}
+
+function clean(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((r) => r && r.info_hash && r.info_hash !== EMPTY_HASH) // a API devolve um item "No results"
+    .map(normalize);
+}
+
+export async function search(query, { category = 0 } = {}) {
+  const data = await getJson(`/q.php?q=${encodeURIComponent(query)}&cat=${category}`);
+  return clean(data);
+}
+
+export async function top(category = 0) {
+  const data = await getJson(`/precompiled/data_top100_${category === 0 ? 'all' : category}.json`);
+  return clean(data);
+}

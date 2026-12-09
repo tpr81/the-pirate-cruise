@@ -2,12 +2,7 @@
 
 Interface moderna para buscar em indexadores de torrents, com **score de confiança explicável** (0–100) para cada resultado. Não hospeda nenhum arquivo nem .torrent: só exibe metadados e gera links magnet.
 
-Roda de duas formas:
-
-- **🌐 Web** — servidor Node/Express (pode publicar em qualquer VPS/free tier).
-- **💻 Desktop (Electron)** — app nativo para Windows/Linux/macOS, com binários nos Releases.
-
-## Rodar (web)
+## Rodar
 
 ```bash
 npm install
@@ -15,39 +10,16 @@ cp .env.example .env   # opcional
 npm start              # http://localhost:3000
 ```
 
-Requer Node 18+. Para carregar o `.env`, use `node --env-file=.env src/server.js` (Node 20+).
-
-## 💻 App desktop (Electron)
-
-O Electron sobe o servidor local em `127.0.0.1` numa porta aleatória (nada exposto na rede) e abre a interface nele. O renderer não tem acesso ao Node (`contextIsolation` + `sandbox` ligados).
-
-```bash
-npm install
-npm run electron        # roda o app em modo desenvolvimento
-npm run dist            # gera os binários em dist/ (sem publicar)
-```
-
-### 📦 Releases automáticos
-
-Cada tag `v*` dispara o workflow `.github/workflows/release.yml`, que compila no CI do GitHub para **Windows (.exe), Linux (.AppImage/.deb) e macOS (.dmg)** e publica tudo nos [Releases](https://github.com/tpr81/the-pirate-cruise/releases) sozinho:
-
-```bash
-git clone https://github.com/tpr81/the-pirate-cruise.git
-cd the-pirate-cruise
-git tag v0.1.0
-git push origin v0.1.0
-# em alguns minutos: github.com/tpr81/the-pirate-cruise/releases/tag/v0.1.0
-```
-
-> Os binários são gerados no CI (x64/ARM64) — não dá pra compilar numa máquina ARM 32-bit, mas o GitHub Actions faz de graça. Sem certificado de code signing, o Windows mostra aviso de SmartScreen no primeiro download (normal em projeto sem certificado).
+Requer Node 18+ (recomendado 20+). Para carregar o `.env`, use `node --env-file=.env src/server.js` (Node 20+).
 
 ## Estrutura
 
 ```
 src/
-  server.js        API Express (/api/search, /api/top, /api/health) + cache + rate limit + helmet
+  server.js        API Express (/api/search, /api/top), cache, rate limit, helmet
   scoring.js       Score de confiança + sinais explicáveis + detecção de duplicatas falsas
   cache.js         Cache em memória com TTL (trocável por Redis)
+  downloader.js    Downloads integrados com WebTorrent
   magnet.js        Montagem do link magnet com trackers
   sources/
     index.js       Lê config/sources.json, consulta as fontes em paralelo e une os resultados
@@ -57,12 +29,6 @@ config/
   sources.json     Lista de fontes
 public/
   index.html, style.css, app.js   Frontend sem build, filtros no cliente
-electron/
-  main.js          Processo principal: sobe o servidor local e abre a janela
-  preload.cjs      Bridge mínima e sandboxed
-.github/workflows/
-  ci.yml           Sintaxe + sobe o servidor e testa /api/health em cada push/PR
-  release.yml      Em tags v*: compila e publica os binários nos Releases
 ```
 
 ## Como o score funciona
@@ -83,6 +49,18 @@ Base 40 pontos, ajustada por sinais que aparecem no botão "Por quê?" de cada r
 | Encontrado em mais de uma fonte | +6 |
 
 Resultados com algum sinal grave ficam marcados como "Atenção" e são escondidos por padrão.
+
+## Downloads dentro do site
+
+Cada resultado tem um botão **Baixar**. O download roda no próprio servidor (biblioteca WebTorrent), sem precisar de outro programa. Um painel no topo da lista mostra progresso, velocidade, peers e tempo restante, com pausar, retomar, cancelar e apagar arquivos.
+
+- Os arquivos vão para a pasta `downloads/` do projeto (mude com `DOWNLOAD_DIR`).
+- Por padrão o servidor só aceita conexões do **seu computador** (`HOST=127.0.0.1`). Se você abrir para a rede (`HOST=0.0.0.0`), os downloads são desligados, a menos que defina `ALLOW_REMOTE_DOWNLOADS=true`. Não faça isso numa rede ou servidor público: qualquer pessoa que acessasse poderia mandar downloads para a sua máquina.
+- O limite padrão é 3 downloads ao mesmo tempo (`MAX_ACTIVE_DOWNLOADS`).
+- Ao terminar, o servidor para de enviar dados. Para continuar semeando, use `SEED_AFTER_DONE=true`.
+- Seu IP fica visível para os outros peers do torrent, como em qualquer cliente. Muita gente usa VPN nisso.
+- Desligue tudo com `ENABLE_DOWNLOADS=false` (a busca continua funcionando).
+- Se o WebTorrent não instalar no seu sistema, o site funciona normalmente, só sem o botão Baixar.
 
 ## Fontes (config/sources.json)
 
@@ -128,12 +106,15 @@ Para fontes que não são JSON, crie um arquivo em `src/sources/` com `search` e
 
 O arquivo vem com `apibay` ativo e um exemplo de `yts` **desativado e não testado**: confirme a URL atual antes de ligar.
 
+## Próximos passos sugeridos
+
+- **SQLite** para guardar reputação de uploaders ao longo do tempo (taxa de torrents que continuam vivos, quantidade de uploads).
+- **Comentários** (se a fonte expuser) como sinal extra de fake ou malware.
+- **Redis** no lugar do cache em memória se rodar em mais de uma instância.
+- **Docker** + proxy reverso (Caddy/Nginx) para publicar.
+
 ## Avisos
 
 - A fonte não é oficial e pode mudar ou sair do ar. Mantenha-a configurável.
 - Indexadores de torrents listam muito material protegido por direitos autorais. Baixar ou compartilhar esse material pode ser ilegal onde você mora; use para conteúdo que você tem direito de obter (distribuições Linux, domínio público, Creative Commons, etc.).
 - O score reduz risco, mas não o elimina. Nunca execute arquivos `.exe`, `.scr`, `.bat` ou similares vindos de torrents de vídeo, música ou jogos sem verificar.
-
-## Licença
-
-MIT — veja [LICENSE](LICENSE).
