@@ -18,7 +18,7 @@ jobs:
 
       - name: Checa sintaxe de todos os JS
         run: |
-          for f in src/server.js src/scoring.js src/cache.js src/magnet.js src/sources/*.js electron/main.js electron/preload.cjs public/app.js; do
+          for f in src/server.js src/scoring.js src/cache.js src/magnet.js src/downloader.js src/sources/*.js electron/main.js electron/preload.cjs public/app.js; do
             node --check "$f"
           done
 
@@ -26,6 +26,6 @@ jobs:
         run: |
           node src/server.js &
           SERVER_PID=$!
-          sleep 2
-          curl -fsS http://localhost:3000/api/health
+          # o import dinâmico de webtorrent pode levar alguns segundos — espera até o server responder
+          curl -fsS -m 5 --retry 30 --retry-connrefused --retry-delay 1 http://localhost:3000/api/health
           kill $SERVER_PID
