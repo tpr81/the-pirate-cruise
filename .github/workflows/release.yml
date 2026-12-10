@@ -15,9 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # windows-2022 fixado: windows-latest migrou para windows-2025/VS2026 e o
-        # node-gyp interno do electron-builder 25 não reconhece VS2026 (quebra o rebuild)
-        os: [windows-2022, macos-latest, ubuntu-latest]
+        os: [windows-2022, macos-latest, ubuntu-latest]  # windows-latest migrou p/ windows-2025 (VS2026), que o node-gyp do electron-builder nao reconhece
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +27,7 @@ jobs:
       - name: Instala dependências
         run: npm install --no-audit --no-fund
 
-       - name: Dependências de empacotamento (só Linux — appImage precisa de libfuse2, .deb de fakeroot)
+      - name: Dependências de empacotamento (só Linux — AppImage precisa de libfuse2, .deb de fakeroot)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libfuse2 fakeroot
 
@@ -37,5 +35,5 @@ jobs:
         run: npx electron-builder --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Sem certificado de code signing: gera binários não assinados (SmartScreen avisa no 1ú download).
+          # Sem certificado de code signing: gera binários não assinados (SmartScreen avisa no 1º download).
           CSC_IDENTITY_AUTO_DISCOVERY: false
