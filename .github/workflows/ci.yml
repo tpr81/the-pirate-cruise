@@ -4,13 +4,13 @@ on: [push, pull_request]
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24  # LTS; electron 45 exige node >= 22.12
           # sem cache: npm — o cache exige package-lock.json, que ainda não está commitado
 
       - name: Instala dependências
@@ -18,14 +18,17 @@ jobs:
 
       - name: Checa sintaxe de todos os JS
         run: |
-          for f in src/server.js src/scoring.js src/cache.js src/magnet.js src/downloader.js src/sources/*.js electron/main.js electron/preload.cjs public/app.js; do
+          for f in src/server.js src/scoring.js src/cache.js src/magnet.js src/downloader.js src/sources/*.js electron/main.js electron/preload.cjs public/app.js build/afterPack.js; do
             node --check "$f"
           done
 
       - name: Sobe o servidor e testa /api/health
+        env:
+          # ENABLE_DOWNLOADS=false faz o server.js pular o import dinâmico do webtorrent
+          # (top-level await) — antes disso o listen nunca acontecia e o curl falhava.
+          ENABLE_DOWNLOADS: 'false'
         run: |
           node src/server.js &
           SERVER_PID=$!
-          # o import dinâmico de webtorrent pode levar alguns segundos — espera até o server responder
-          curl -fsS -m 5 --retry 30 --retry-connrefused --retry-delay 1 http://localhost:3000/api/health
+          curl -fsS -m 5 --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/api/health
           kill $SERVER_PID
