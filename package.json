@@ -15,7 +15,7 @@
     "dist:win": "electron-builder --win --publish never",
     "dist:mac": "electron-builder --mac --publish never"
   },
-  "engines": { "node": ">=18" },
+  "engines": { "node": ">=22.12" },
   "license": "MIT",
   "dependencies": {
     "express": "^4.19.2",
@@ -27,14 +27,14 @@
     "uint8-util": "2.2.5"
   },
   "devDependencies": {
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.tpr81.tpbcruise",
     "productName": "The Pirate Cruise",
     "asar": true,
-    "npmRebuild": false,
+    "npmRebuild": true,
     "directories": { "output": "dist" },
     "files": [
       "src/**/*",
@@ -49,6 +49,9 @@
       "target": ["AppImage", "deb"],
       "category": "Network",
       "maintainer": "tpr81 <90873741+tpr81@users.noreply.github.com>"
+    },
+    "deb": {
+      "afterInstall": "build/afterInstall.sh"
     },
     "mac": { "target": ["dmg"], "category": "public.app-category.utilities" },
     "publish": [{ "provider": "github", "owner": "tpr81", "repo": "the-pirate-cruise" }]
