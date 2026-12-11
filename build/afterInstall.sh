@@ -7,14 +7,21 @@
 # (sistema de arquivos montado com nosuid, extração manual, atualização que não
 # preservou permissões), o app quebra na inicialização em distros Debian/Ubuntu
 # modernas — este script restaura 4755 root:root a cada instalação/atualização.
+#
+# ATENÇÃO: o electron-builder 26 trata este arquivo como template e expande
+# sequências no formato cifrão + abre-chaves + nome + fecha-chaves. Qualquer
+# dessas sequências que não seja macro conhecida (executable,
+# sanitizedProductName, productFilename) faz o build falhar com
+# "Macro ... is not defined". Por isso neste script só usamos $variavel
+# simples, sem chaves.
 set -e
 
 APP_DIR="/opt/The Pirate Cruise"
 if [ ! -d "$APP_DIR" ]; then
   # fallback: diretório em /opt que contenha o app Electron empacotado
   for d in /opt/*/; do
-    if [ -e "${d}chrome-sandbox" ] && [ -d "${d}resources" ]; then
-      APP_DIR="${d%/}"
+    if [ -e "$d/chrome-sandbox" ] && [ -d "$d/resources" ]; then
+      APP_DIR="$d"  # mantém a barra final; caminhos com barra dupla são equivalentes
       break
     fi
   done
