@@ -1,13 +1,19 @@
 name: Release — app desktop (Electron)
 
 # Cada tag v* (ex.: v0.1.0) compila o app para Windows/Linux/macOS e publica no Release.
+# Também disparável manualmente (workflow_dispatch) na tag/ref desejada.
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -15,13 +21,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-latest, ubuntu-latest]  # windows-latest migrou p/ windows-2025 (VS2026), que o node-gyp do electron-builder nao reconhece
+        # windows-2022: VS2022 para o rebuild (@electron/rebuild) dos nativos do webtorrent.
+        # ubuntu-24.04: build determinístico do .deb (glibc compatível com Debian 12/13+).
+        os: [windows-2022, macos-latest, ubuntu-24.04]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24  # LTS; o postinstall do electron 45 exige node >= 22.12
           # sem cache: npm — o cache exige package-lock.json, que ainda não está commitado
 
       - name: Instala dependências
@@ -37,3 +45,52 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Sem certificado de code signing: gera binários não assinados (SmartScreen avisa no 1º download).
           CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Verifica o .deb gerado (dpkg-deb, SUID do chrome-sandbox, smoke test sem segfault)
+        if: runner.os == 'Linux'
+        run: |
+          set -e
+          DEB=$(ls dist/*.deb | head -n1)
+          echo "== arquivo: $DEB"
+          echo "== dpkg-deb -I (metadados/control) =="
+          dpkg-deb -I "$DEB"
+          rm -rf /tmp/deb-ctrl && mkdir -p /tmp/deb-ctrl
+          dpkg-deb --control "$DEB" /tmp/deb-ctrl
+          echo "== postinst contém o ajuste 4755 do chrome-sandbox? =="
+          grep -n "4755" /tmp/deb-ctrl/postinst || { echo "AVISO: postinst sem chmod 4755"; }
+          echo "== dpkg-deb -c: chrome-sandbox / app.asar / .desktop =="
+          dpkg-deb -c "$DEB" | grep -E 'chrome-sandbox|app\.asar|applications.*\.desktop' || true
+          # 1) permissões DENTRO do arquivo .deb: chrome-sandbox precisa ser -rwsr-xr-x root/root
+          LINE=$(dpkg-deb -c "$DEB" | grep 'chrome-sandbox')
+          echo "linha do chrome-sandbox no .deb: $LINE"
+          echo "$LINE" | grep -q -- '-rwsr-xr-x root/root' || { echo "ERRO: chrome-sandbox não está -rwsr-xr-x root/root no .deb"; exit 1; }
+          # 2) extração e checagem do bit SUID
+          rm -rf /tmp/deb-check && mkdir -p /tmp/deb-check
+          dpkg-deb -x "$DEB" /tmp/deb-check
+          APP_DIR=$(find /tmp/deb-check/opt -mindepth 1 -maxdepth 1 -type d | head -n1)
+          echo "APP_DIR=$APP_DIR"
+          MODE=$(stat -c '%a' "$APP_DIR/chrome-sandbox")
+          echo "chrome-sandbox extraído: mode=$MODE"
+          [ "$MODE" = "4755" ] || { echo "ERRO: modo extraído do chrome-sandbox != 4755 (obtido: $MODE)"; exit 1; }
+          # 3) smoke test: sobe o binário extraído sob xvfb; se ficar vivo até o timeout
+          #    (exit 124) ou sair limpo (0), não houve segfault na inicialização.
+          sudo apt-get update
+          sudo apt-get install -y xvfb libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libgtk-3-0t64 libgbm1 libasound2t64 \
+            || sudo apt-get install -y xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libgtk-3-0 libgbm1 libasound2
+          BIN=$(find /tmp/deb-check/opt -mindepth 2 -maxdepth 2 -type f -name 'the-pirate-cruise*' | head -n1)
+          chmod +x "$BIN"
+          echo "== smoke test: $BIN --no-sandbox --disable-gpu (timeout 20s) =="
+          set +e
+          timeout 20 xvfb-run -a "$BIN" --no-sandbox --disable-gpu 2>&1 | tail -n 25
+          CODE=${PIPESTATUS[0]}
+          set -e
+          echo "exit code do app no smoke test: $CODE"
+          if [ "$CODE" = "139" ] || [ "$CODE" = "134" ] || [ "$CODE" = "132" ] || [ "$CODE" = "127" ]; then
+            echo "ERRO: crash no smoke test (code=$CODE: 139=SIGSEGV, 134=SIGABRT, 132=SIGILL, 127=loader)"
+            exit 1
+          fi
+          if [ "$CODE" != "124" ] && [ "$CODE" != "0" ]; then
+            echo "ERRO: app saiu com code=$CODE antes do timeout (esperado 124=rodando ou 0=limpo)"
+            exit 1
+          fi
+          echo "OK: .deb íntegro, chrome-sandbox 4755 root:root e app inicia sem segfault (code=$CODE)"
