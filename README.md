@@ -106,13 +106,6 @@ Para fontes que não são JSON, crie um arquivo em `src/sources/` com `search` e
 
 O arquivo vem com `apibay` ativo e um exemplo de `yts` **desativado e não testado**: confirme a URL atual antes de ligar.
 
-## Próximos passos sugeridos
-
-- **SQLite** para guardar reputação de uploaders ao longo do tempo (taxa de torrents que continuam vivos, quantidade de uploads).
-- **Comentários** (se a fonte expuser) como sinal extra de fake ou malware.
-- **Redis** no lugar do cache em memória se rodar em mais de uma instância.
-- **Docker** + proxy reverso (Caddy/Nginx) para publicar.
-
 ## Avisos
 
 - A fonte não é oficial e pode mudar ou sair do ar. Mantenha-a configurável.
