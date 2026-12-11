@@ -60,10 +60,11 @@ jobs:
           grep -n "4755" /tmp/deb-ctrl/postinst || { echo "AVISO: postinst sem chmod 4755"; }
           echo "== dpkg-deb -c: chrome-sandbox / app.asar / .desktop =="
           dpkg-deb -c "$DEB" | grep -E 'chrome-sandbox|app\.asar|applications.*\.desktop' || true
-          # 1) permissões DENTRO do arquivo .deb: chrome-sandbox precisa ser -rwsr-xr-x root/root
+          # 1) permissões DENTRO do arquivo .deb: chrome-sandbox precisa ser -rwsr-xr-x (SUID 4755) com dono root
+          #    (fpm/fakeroot registra o dono como numérico 0/0, então aceitamos root/root ou 0/0)
           LINE=$(dpkg-deb -c "$DEB" | grep 'chrome-sandbox')
           echo "linha do chrome-sandbox no .deb: $LINE"
-          echo "$LINE" | grep -q -- '-rwsr-xr-x root/root' || { echo "ERRO: chrome-sandbox não está -rwsr-xr-x root/root no .deb"; exit 1; }
+          echo "$LINE" | grep -qE -- '-rwsr-xr-x (root/root|0/0)' || { echo "ERRO: chrome-sandbox não está -rwsr-xr-x (4755 SUID) root no .deb"; exit 1; }
           # 2) extração e checagem do bit SUID
           rm -rf /tmp/deb-check && mkdir -p /tmp/deb-check
           dpkg-deb -x "$DEB" /tmp/deb-check
@@ -93,4 +94,4 @@ jobs:
             echo "ERRO: app saiu com code=$CODE antes do timeout (esperado 124=rodando ou 0=limpo)"
             exit 1
           fi
-          echo "OK: .deb íntegro, chrome-sandbox 4755 root:root e app inicia sem segfault (code=$CODE)"
+          echo "OK: .deb íntegro, chrome-sandbox 4755 root e app inicia sem segfault (code=$CODE)"
