@@ -27,14 +27,15 @@
     "uint8-util": "2.2.5"
   },
   "devDependencies": {
-    "electron": "^45.7.0",
+    "electron": "45.7.0",
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "com.tpr81.tpbcruise",
+    "appId": "com.tpr81.tpcruise",
     "productName": "The Pirate Cruise",
     "asar": true,
     "npmRebuild": true,
+    "afterPack": "build/afterPack.js",
     "directories": { "output": "dist" },
     "files": [
       "src/**/*",
